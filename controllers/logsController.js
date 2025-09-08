@@ -115,6 +115,77 @@ const exportLogsCSV = async (req, res) => {
   }
 };
 
+const exportLogsExcel = async (req, res) => {
+  try {
+    const { startDate, endDate, endpoint, method } = req.query;
+
+    // Build query
+    let query = {};
+
+    if (startDate || endDate) {
+      query.timestamp = {};
+      if (startDate) query.timestamp.$gte = new Date(startDate);
+      if (endDate) query.timestamp.$lte = new Date(endDate);
+    }
+
+    if (endpoint) {
+      query.endpoint = { $regex: endpoint, $options: 'i' };
+    }
+
+    if (method) {
+      query.method = method.toUpperCase();
+    }
+
+    const logs = await ApiLog.find(query).sort({ timestamp: -1 });
+
+    // Prepare data for Excel
+    const excelData = logs.map(log => ({
+      Endpoint: log.endpoint,
+      Method: log.method,
+      'Status Code': log.statusCode,
+      'Response Time (ms)': log.responseTime,
+      'IP Address': log.ipAddress,
+      'User Agent': log.userAgent,
+      Timestamp: log.timestamp.toISOString(),
+      'Request Data': JSON.stringify(log.requestData),
+      'Response Data': JSON.stringify(log.responseData)
+    }));
+
+    // Create workbook and worksheet
+    const workbook = XLSX.utils.book_new();
+    const worksheet = XLSX.utils.json_to_sheet(excelData);
+
+    // Auto-size columns
+    const colWidths = [];
+    const headers = Object.keys(excelData[0] || {});
+    headers.forEach((header, index) => {
+      const maxLength = Math.max(
+        header.length,
+        ...excelData.map(row => String(row[header] || '').length)
+      );
+      colWidths[index] = { width: Math.min(maxLength + 2, 50) };
+    });
+    worksheet['!cols'] = colWidths;
+
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'API Logs');
+
+    // Generate buffer
+    const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+
+    res.setHeader('Content-Disposition', 'attachment; filename=api-logs.xlsx');
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+    res.send(buffer);
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Excel export failed',
+      error: error.message
+    });
+  }
+};
+
 module.exports = {
   getLogs,
   exportLogsExcel,
