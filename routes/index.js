@@ -38,7 +38,8 @@ router.get('/gstin/:gstin', gstinController.getGstinDetails);
 router.get('/air-quality', airQualityController.getAirQuality);
 
 // Public Holidays routes
-router.get('/holidays/:year/:country?', holidaysController.getPublicHolidays);
+router.get('/holidays/:year', holidaysController.getPublicHolidays);
+router.get('/holidays/:year/:country', holidaysController.getPublicHolidays);
 
 // Health check route
 router.get('/health', (req, res) => {

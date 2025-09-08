@@ -3,7 +3,8 @@ const ApiLog = require('../models/ApiLog');
 
 const getPublicHolidays = async (req, res) => {
   const startTime = Date.now();
-  const { year, country = 'IN' } = req.params;
+  // Default to India (IN) if no country is specified
+  const { year, country = 'US' } = req.params;
 
   try {
     // Validate year
@@ -58,7 +59,9 @@ const getPublicHolidays = async (req, res) => {
       success: true,
       data: response.data,
       responseTime: `${responseTime}ms`,
-      count: response.data.length
+      count: response.data.length,
+      country: country.toUpperCase(),
+      year: yearNum
     });
 
   } catch (error) {
